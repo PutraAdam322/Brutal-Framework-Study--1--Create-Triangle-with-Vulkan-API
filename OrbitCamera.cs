@@ -34,4 +34,53 @@ public sealed class OrbitCamera
 
         return view * projection;
     }
+
+    public void orbit(double deltaX, double deltaY)
+    {
+        Yaw -= (float)deltaX*0.01f;
+
+        Pitch = Math.Clamp(Pitch + (float)deltaY * 0.01f, -1.5f, 1.5f);
+
+    }
+
+    public void Zoom(double amount)
+    {
+        Distance = Math.Clamp(
+            Distance * (float)Math.Exp(-amount * 0.15),
+            0.2f,
+            200f
+        );
+    }
+    
+
+    public void Pan(double deltaX, double deltaY)
+    {
+        var sinYaw = MathF.Sin(Yaw);
+        var cosYaw = MathF.Cos(Yaw);
+
+        var sinPitch = MathF.Sin(Pitch);
+        var cosPitch = MathF.Cos(Pitch);
+
+        var right = new float3(
+            cosYaw,
+            0f,
+            -sinYaw
+        );
+
+        var up = new float3(
+            -sinYaw * sinPitch,
+            cosPitch,
+            -cosYaw * sinPitch
+        );
+
+        const float pixelsToWorld = 0.0015f;
+
+        var scale = Distance * pixelsToWorld;
+
+        Target += (
+            up * (float)deltaY -
+            right * (float)deltaX
+        ) * scale;
+    }
+
 }
