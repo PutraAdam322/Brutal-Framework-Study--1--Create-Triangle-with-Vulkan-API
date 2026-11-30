@@ -6,6 +6,8 @@ public sealed class OrbitCamera
     public float Pitch = 0.45f;
     public float Distance = 3.0f;
 
+    private float _modelRadius = 1f;
+
     public float3 Target = new(0f, 0f, 0f);
 
     public float4x4 ViewProjection(float aspectRatio)
@@ -24,12 +26,16 @@ public sealed class OrbitCamera
             new float3(0f, 1f, 0f)
         );
 
+        float near = MathF.Max(_modelRadius*0.001f, Distance*0.001f);
+
+        float far = Distance + _modelRadius * 10f;
+
         var projection =
             float4x4.CreatePerspectiveFieldOfView(
                 MathF.PI / 4f,
                 aspectRatio,
-                0.05f,
-                100f
+                near,
+                far
             );
 
         return view * projection;
@@ -47,8 +53,8 @@ public sealed class OrbitCamera
     {
         Distance = Math.Clamp(
             Distance * (float)Math.Exp(-amount * 0.15),
-            0.2f,
-            200f
+            _modelRadius*0.05f,
+            _modelRadius*1000f
         );
     }
     
@@ -81,6 +87,25 @@ public sealed class OrbitCamera
             up * (float)deltaY -
             right * (float)deltaX
         ) * scale;
+    }
+
+    public void Frame(MeshBounds bounds, float aspectRatio)
+    {
+        Target = bounds.Center;
+
+        float radius = MathF.Max(bounds.Radius, 0.001f);
+
+        _modelRadius = radius;
+
+        float verticalHalfFov = MathF.PI/8f;
+
+        float horizontalHalfFoV = MathF.Atan(MathF.Tan(verticalHalfFov) * aspectRatio);
+
+        float limitingHalfFov = MathF.Min(verticalHalfFov, horizontalHalfFoV);
+
+        const float margin = 1.15f;
+
+        Distance = (radius/MathF.Sin(limitingHalfFov)) * margin;
     }
 
 }
